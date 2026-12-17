@@ -28,6 +28,8 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
@@ -400,7 +402,8 @@ public class ClaudeAgentApp {
 
     /**
      * GET /api/posts?q=... — searches {@code @}{@value ClaudeAgentConstants#X_ACCOUNT_HANDLE}'s
-     * recent posts for the given car model through the X API v2 recent-search endpoint and returns
+     * posts from the last {@value ClaudeAgentConstants#X_SEARCH_WINDOW_DAYS} days for the given car
+     * model through the X API v2 full-archive search endpoint and returns
      * {@code {"posts": [{"id","text","createdAt"}, ...]}}. Needs an app-only bearer token in
      * {@value ClaudeAgentConstants#X_BEARER_TOKEN}; without one it answers 503.
      */
@@ -451,15 +454,23 @@ public class ClaudeAgentApp {
     }
 
     /**
-     * Calls the X recent-search endpoint for posts from {@link ClaudeAgentConstants#X_ACCOUNT_HANDLE}
-     * that mention {@code model} and maps each hit to {@code {id, text, createdAt}}. An empty array
-     * means the search matched nothing — recent-search omits {@code "data"} entirely in that case.
+     * Calls the X full-archive search endpoint for posts from {@link ClaudeAgentConstants#X_ACCOUNT_HANDLE}
+     * that mention {@code model}, published within the last
+     * {@value ClaudeAgentConstants#X_SEARCH_WINDOW_DAYS} days, and maps each hit to
+     * {@code {id, text, createdAt}}. An empty array means the search matched nothing — the search
+     * endpoints omit {@code "data"} entirely in that case.
      */
     private static JsonArray searchXPosts(String model, String bearerToken)
             throws IOException, InterruptedException {
         String search = "from:" + X_ACCOUNT_HANDLE + " " + model;
-        String url = X_RECENT_SEARCH_URL
+        // Full-archive search goes back to 2006 unless bounded; X wants RFC 3339 with no fraction.
+        String startTime = Instant.now()
+                .minus(X_SEARCH_WINDOW_DAYS, ChronoUnit.DAYS)
+                .truncatedTo(ChronoUnit.SECONDS)
+                .toString();
+        String url = X_SEARCH_URL
                 + "?query=" + URLEncoder.encode(search, StandardCharsets.UTF_8)
+                + "&start_time=" + URLEncoder.encode(startTime, StandardCharsets.UTF_8)
                 + "&max_results=" + X_MAX_POSTS
                 + "&tweet.fields=created_at";
         HttpRequest request = HttpRequest.newBuilder(URI.create(url))

@@ -51,13 +51,16 @@ final class ClaudeAgentConstants {
     /** Account whose posts /api/posts searches; no leading @, as X's {@code from:} operator wants. */
     static final String X_ACCOUNT_HANDLE = "tucoche_";
 
-    /** X API v2 recent-search endpoint — public posts from roughly the last 7 days. */
-    static final String X_RECENT_SEARCH_URL = "https://api.twitter.com/2/tweets/search/recent";
+    /** X API v2 full-archive search endpoint; {@code /api/posts} bounds it to the last year. */
+    static final String X_SEARCH_URL = "https://api.twitter.com/2/tweets/search/all";
+
+    /** How far back {@code /api/posts} searches — full-archive has no built-in limit otherwise. */
+    static final long X_SEARCH_WINDOW_DAYS = 365;
 
     /** App-only bearer token for the X API; without it /api/posts cannot authenticate. */
     static final String X_BEARER_TOKEN = "X_BEARER_TOKEN";
 
-    /** Recent-search accepts up to 100 per page; we only surface a handful. */
+    /** Full-archive search accepts 10–500 per page; we only surface a handful (10 is its minimum). */
     static final int X_MAX_POSTS = 10;
 
     /** Returned to callers when {@link #X_BEARER_TOKEN} is not set. */
